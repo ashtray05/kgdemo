@@ -5,43 +5,14 @@ document.addEventListener('kg:ready', () => {
 
   const TABS = [['all', 'All'], ['standard', 'Standard'], ['premium', 'Premium'], ['custom', 'Custom'], ['addons', 'Add-ons']];
   let current = TABS.some(t => t[0] === location.hash.slice(1)) ? location.hash.slice(1) : 'all';
-  let selectedTheme = null;
   const POPULAR_THEMES = [
     { id: 'fancy-nancy', label: 'Fancy Nancy' },
-    { id: 'princess', label: 'She’s a Princess' },
-    { id: 'monochrome', label: 'Monochrome' }
-  ];
-  const MILESTONE_AGES = [
-    { age: '16', label: 'Sweet 16' },
-    { age: '18', label: '18th' },
-    { age: '20', label: '20th' },
-    { age: '21', label: '21st' },
-    { age: '24', label: '24th' },
-    { age: '28', label: '28th' }
+    { id: 'monochrome', label: 'Monochrome' },
+    { id: 'princess', label: 'She’s a Princess' }
   ];
   const priceTag = p => p === 0 ? 'Free' : '+' + money(p);
   const photoCount = k => (k.photos && k.photos.length ? k.photos.length : 1);
   const camera = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.500-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg>';
-
-  function tagFilters() {
-    return `<section class="shop-tag-filters" aria-label="Popular themes and milestone birthdays">
-      <div class="shop-tag-group">
-        <h2>Popular themes</h2>
-        <p>Filter by a customer favourite, or <a href="build.html">create a custom kit</a>.</p>
-        <div class="shop-tag-chips" role="group" aria-label="Filter catalogue by popular theme">
-          <button type="button" class="shop-tag-chip" data-theme-filter="" aria-pressed="${!selectedTheme}">All themes</button>
-          ${POPULAR_THEMES.map(theme => `<button type="button" class="shop-tag-chip" data-theme-filter="${theme.id}" aria-pressed="${selectedTheme === theme.id}">${esc(theme.label)}</button>`).join('')}
-        </div>
-      </div>
-      <div class="shop-tag-group">
-        <h2>Milestone birthdays</h2>
-        <p>Choose an age to preselect the numbers in your custom kit.</p>
-        <div class="shop-tag-chips">
-          ${MILESTONE_AGES.map(item => `<a class="shop-tag-chip milestone-tag" href="build.html?milestone=${item.age}#step-numbers">${item.label}</a>`).join('')}
-        </div>
-      </div>
-    </section>`;
-  }
 
   function kitCard(k) {
     const photos = k.photos && k.photos.length ? k.photos : [{ src: k.image, caption: k.name }];
@@ -63,7 +34,7 @@ document.addEventListener('kg:ready', () => {
   }
   function addonCard(a) {
     return `<article class="addon-card" data-addon="${a.id}">
-      ${a.image ? `<img class="addon-image${a.group === 'special-foil' ? ' addon-image-special' : ''}" src="${esc(a.image)}" alt="" loading="lazy" decoding="async">` : `<div class="em" aria-hidden="true">${a.emoji}</div>`}
+      ${a.image ? `<img class="addon-image${a.group === 'special-foil' ? ' addon-image-special' : ''}" src="${esc(a.image)}" alt="${esc(a.name)}" width="110" height="100" loading="lazy" decoding="async">` : `<div class="em" aria-hidden="true">${a.emoji}</div>`}
       <div class="info">${a.bestseller ? '<span class="bestseller-badge">Bestseller</span>' : ''}<h3>${esc(a.name)}</h3><small>${esc(a.note || '')}</small></div>
       <div class="addon-actions"><span class="price">${a.wasPrice ? `<del>${money(a.wasPrice)}</del> ` : ''}${a.price === 0 ? 'Free' : money(a.price)}</span><button class="btn btn-sm btn-sun" data-add>Add</button></div></article>`;
   }
@@ -78,14 +49,8 @@ document.addEventListener('kg:ready', () => {
   }
 
   function render() {
-    let html = current === 'addons' ? '' : tagFilters();
+    let html = '';
     const byId = id => D.kits.find(k => k.id === id);
-    if (selectedTheme && current !== 'addons') {
-      const theme = byId(selectedTheme);
-      html += `<section class="cat-section" id="popular-theme"><h2>${esc(theme.name)}</h2><p class="sub">A customer favourite, ready to make your celebration.</p><div class="cat-grid">${kitCard(theme)}</div></section>`;
-      $('#catalogue').innerHTML = html;
-      return;
-    }
     if (current === 'all') {
       html += `<section class="cat-section" id="popular"><h2>Popular themes</h2><p class="sub">Our top three customer favourites, with the Custom Kit available separately.</p><div class="cat-grid">${POPULAR_THEMES.map(theme => kitCard(byId(theme.id))).join('')}${customCard()}</div></section>`;
       const more = D.kits.filter(k => !POPULAR_THEMES.some(theme => theme.id === k.id));
@@ -105,20 +70,12 @@ document.addEventListener('kg:ready', () => {
 
   $('#tabs').addEventListener('click', e => {
     const b = e.target.closest('[data-tab]'); if (!b) return;
-    current = b.dataset.tab; selectedTheme = null;
+    current = b.dataset.tab;
     history.replaceState(null, '', current === 'all' ? location.pathname : '#' + current);
     renderTabs(); render(); window.scrollTo({ top: $('#tabs').offsetTop - 70, behavior: 'smooth' });
   });
 
   $('#catalogue').addEventListener('click', e => {
-    const themeFilter = e.target.closest('[data-theme-filter]');
-    if (themeFilter) {
-      current = 'all';
-      selectedTheme = themeFilter.dataset.themeFilter || null;
-      history.replaceState(null, '', location.pathname);
-      renderTabs(); render();
-      return;
-    }
     const slide = e.target.closest('[data-card-slide]');
     if (slide) {
       const card = slide.closest('[data-kit]');
@@ -153,7 +110,7 @@ document.addEventListener('kg:ready', () => {
       'Set-unique special balloons',
       'Glue dots & fairy lights'
     ];
-    if (k.photos && k.photos.length) photos.forEach((p, i) => out.push(`<figure class="kc-slide photo"><img src="${esc(p.src)}" alt="${esc(k.name + ': ' + p.caption)}" ${i ? 'loading="lazy"' : ''} decoding="async"><figcaption>${esc(p.caption)}</figcaption></figure>`));
+    if (k.photos && k.photos.length) photos.forEach((p, i) => out.push(`<figure class="kc-slide photo"><img src="${esc(p.src)}" alt="${esc(k.name + ': ' + p.caption)}" width="400" height="500" ${i ? 'loading="lazy"' : ''} decoding="async"><figcaption>${esc(p.caption)}</figcaption></figure>`));
     else out.push(`<figure class="kc-slide photo">${imgBox(k, 'fill')}</figure>`);
     if (k.video) out.push(`<figure class="kc-slide video"><video controls playsinline preload="none" poster="${esc(photos[0].src)}" aria-label="${esc(k.name)} video"><source src="${esc(k.video)}" type="video/mp4">Your browser does not support video playback.</video><figcaption>${esc(k.name)} video</figcaption></figure>`);
 
@@ -198,7 +155,7 @@ document.addEventListener('kg:ready', () => {
             <h3>What's inside</h3>
             <ul class="check-list">${k.inclusions.map(i => `<li>${esc(i)}</li>`).join('')}</ul>
             <h3>Add something extra</h3>
-            ${D.addons.map(a => `<label class="opt-row"><input type="checkbox" value="${a.id}">${a.image ? `<img class="addon-thumb" src="${esc(a.image)}" alt="">` : `<span class="addon-thumb addon-emoji" aria-hidden="true">${a.emoji}</span>`}<span class="nm">${a.bestseller ? '<b class="addon-best">Bestseller</b>' : ''}${esc(a.name)}<small>${esc(a.note || '')}</small></span><span class="pr">${a.wasPrice ? `<del>${money(a.wasPrice)}</del> ` : ''}${priceTag(a.price)}</span></label>`).join('')}
+            ${D.addons.map(a => `<label class="opt-row"><input type="checkbox" value="${a.id}">${a.image ? `<img class="addon-thumb" src="${esc(a.image)}" alt="" width="48" height="48" loading="lazy" decoding="async">` : `<span class="addon-thumb addon-emoji" aria-hidden="true">${a.emoji}</span>`}<span class="nm">${a.bestseller ? '<b class="addon-best">Bestseller</b>' : ''}${esc(a.name)}<small>${esc(a.note || '')}</small></span><span class="pr">${a.wasPrice ? `<del>${money(a.wasPrice)}</del> ` : ''}${priceTag(a.price)}</span></label>`).join('')}
           </div>
           <div class="sheet-foot">
             <div class="qty"><button data-q="-1" aria-label="Decrease">−</button><output id="kq">1</output><button data-q="1" aria-label="Increase">+</button></div>

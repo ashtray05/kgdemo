@@ -24,7 +24,7 @@
   function imgBox(item, cls) {
     const c = item.colors || ['#EE3B8B', '#00C2CC'];
     return `<div class="ph ${cls || ''}" style="--c1:${c[0]};--c2:${c[1]}"><span class="ph-emoji" aria-hidden="true">${item.emoji || '🎈'}</span><span class="ph-label">Photo coming soon</span>` +
-      (item.image ? `<img src="${esc(item.image)}" alt="${esc(item.name || item.caption || '')}" loading="lazy" decoding="async" onerror="this.remove()">` : '') + `</div>`;
+      (item.image ? `<img src="${esc(item.image)}" alt="${esc(item.name || item.caption || '')}" width="400" height="500" loading="lazy" decoding="async" onerror="this.remove()">` : '') + `</div>`;
   }
 
   let toastTimer;
@@ -42,7 +42,7 @@
     corporate: '<rect x="3" y="7" width="18" height="13" rx="2.500"/><path d="M9 7V5.500A1.500 1.500 0 0 1 10.500 4h3A1.500 1.500 0 0 1 15 5.500V7M3 13h18"/>',
     contact: '<path d="M21 12a8 8 0 0 1-11.600 7.100L4 20.500l1.300-4.600A8 8 0 1 1 21 12z"/>'
   };
-  const NAV = [['home', 'index.html', 'Home', 'Start here'], ['catalogue', 'catalogue.html', 'Catalogue', 'Themed kits & add-ons'], ['build', 'build.html', 'Build Your Own', 'Design a custom kit'], ['corporate', 'corporate.html', 'Corporate', 'Events & brand styling'], ['contact', 'contact.html', 'Contact', 'About us & enquiries']];
+  const NAV = [['home', 'index.html', 'Home', 'Start here'], ['catalogue', 'catalogue.html', 'Catalogue', 'Themed kits & add-ons'], ['build', 'build.html', 'Build Your Own', 'Design a custom kit'], ['instructions', 'instructions.html', 'Setup Instructions', 'Videos & step-by-step help'], ['corporate', 'corporate.html', 'Corporate', 'Events & brand styling'], ['contact', 'contact.html', 'Contact', 'About us & enquiries']];
   const navIcon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${NI[k]}</svg>`;
   const TEAM_VIDEOS = [
     { src: 'videos/team/kit-compilation.mp4', title: 'Kit compilation' },
@@ -77,7 +77,7 @@
     <footer class="site-footer"><div class="container">
       <div class="footer-grid">
         <div>
-          <a class="brand" href="index.html"><img src="images/logo-mark.png" alt="Kits &amp; Giggles" width="96" height="55"></a>
+          <a class="brand" href="index.html"><img src="images/logo-mark.png" alt="Kits &amp; Giggles" width="1080" height="1350" loading="lazy" decoding="async"></a>
           <p>Coordinated DIY kits and professional styling for celebrations and corporate events across Singapore.</p>
           <div class="foot-social">
             <a href="${esc(C.instagram)}" target="_blank" rel="noopener" aria-label="Instagram">${ICON.ig}</a>
@@ -85,8 +85,8 @@
             <a href="${waLink('')}" target="_blank" rel="noopener" aria-label="WhatsApp">${ICON.wa}</a>
           </div>
         </div>
-        <div><h4>Explore</h4><ul>${NAV.map(n => `<li><a href="${n[1]}">${n[2]}</a></li>`).join('')}</ul></div>
-        <div><h4>Contact us</h4><ul>
+        <div><h2>Explore</h2><ul>${NAV.map(n => `<li><a href="${n[1]}">${n[2]}</a></li>`).join('')}</ul></div>
+        <div><h2>Contact us</h2><ul>
           <li><a href="${waLink('')}" target="_blank" rel="noopener">WhatsApp ${esc(C.whatsappDisplay)}</a></li>
           <li><a href="${esc(C.instagram)}" target="_blank" rel="noopener">Instagram</a></li>
           <li><a href="${esc(C.tiktok)}" target="_blank" rel="noopener">TikTok</a></li>
@@ -151,7 +151,7 @@
     const addonData = window.KG_DATA.addons;
     const addonIds = item.id.startsWith('addon-') ? [item.id.slice(6)] : Object.keys(item.builderState?.addons || {});
     addonIds.forEach(id => {
-      const addon = addonData.find(option => option.id === id);
+      const addon = addonData.find(option => option.id === (id === 'hbd-headband' ? 'tiara' : id));
       if (addon?.freeGroup) groups.add(addon.freeGroup);
     });
     return [...groups];

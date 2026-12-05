@@ -4,10 +4,10 @@ document.addEventListener('kg:ready', () => {
   const D = window.KG_DATA;
   const kit = id => D.kits.find(k => k.id === id);
 
-  const featured = [kit('fancy-nancy'), kit('monochrome'), kit('y2k-baddie'), Object.assign({}, D.customKit, { tier: 'custom' })];
+  const featured = [kit('fancy-nancy'), kit('monochrome'), kit('princess'), Object.assign({}, D.customKit, { tier: 'custom' })];
   $('#featured').innerHTML = featured.map(k => {
     const href = k.id === 'custom' ? 'build.html' : 'catalogue.html#' + k.id;
-    return `<a class="pcard reveal" href="${href}" style="--ka:${k.accent || '#C9187A'};text-decoration:none;color:inherit">
+    return `<a class="pcard reveal" data-kit="${k.id}" href="${href}" style="--ka:${k.accent || '#C9187A'};text-decoration:none;color:inherit">
       <div class="pcard-media">${imgBox(k, 'tall')}${k.bestseller ? '<span class="bestseller-badge">Bestseller</span>' : ''}</div>
       <div class="pcard-body"><span class="tag ${k.tier === 'custom' ? 'exclusive' : k.tier}">${k.tier === 'custom' ? 'Exclusive' : k.tier}</span><h3>${esc(k.name)}</h3><p>${esc(k.short)}</p>
       <div class="pcard-foot"><span class="price"><small>From</small> ${money(k.price)}</span><span class="btn btn-sm">${k.id === 'custom' ? 'Design' : 'View'}</span></div></div></a>`;
@@ -39,10 +39,10 @@ document.addEventListener('kg:ready', () => {
     const carousel = customerWrap.closest('.review-carousel');
     const reviewDialog = $('#reviewLightbox');
     customerWrap.innerHTML = D.reviewGallery.map((review, index) => `<figure class="review-photo-card">
-      <img class="review-card-image" src="${esc(review.image)}" alt="${esc(review.alt)}" loading="lazy" decoding="async">
+      <img class="review-card-image" src="${esc(review.image)}" alt="${esc(review.alt)}" width="400" height="500" loading="lazy" decoding="async">
       <figcaption class="review-card-overlay">
-        <p class="review-card-quote">${esc(review.preview)}</p>
-        <div class="review-card-footer"><cite>${esc(review.author)}</cite><button class="review-card-more" type="button" data-review-index="${index}" aria-haspopup="dialog" aria-controls="reviewLightbox" aria-label="View full review from ${esc(review.author)}">View more</button></div>
+        <p class="review-card-quote">${esc(review.preview || review.caption)}</p>
+        ${review.fullText ? `<div class="review-card-footer"><cite>${esc(review.author)}</cite><button class="review-card-more" type="button" data-review-index="${index}" aria-haspopup="dialog" aria-controls="reviewLightbox" aria-label="View full review from ${esc(review.author)}">View more</button></div>` : ''}
       </figcaption>
     </figure>`).join('');
     const scrollReviews = direction => {

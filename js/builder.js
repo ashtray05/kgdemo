@@ -15,7 +15,7 @@ document.addEventListener('kg:ready', () => {
   };
 
   const defaultLayout = B.layouts[0].id;
-  const emptyState = () => ({ metallic: {}, latex: {}, foil: {}, hbd: null, numColor: null, numCount: 2, num1: null, num2: null, background: null, layout: defaultLayout, fairy: {}, addons: {} });
+  const emptyState = () => ({ metallic: {}, latex: {}, foil: {}, hbd: null, numColor: null, numCount: 2, num1: null, num2: null, background: null, layout: defaultLayout, fairy: {}, addons: {}, bundleColors: {} });
   const requestedEditKey = new URLSearchParams(location.search).get('edit');
   const milestoneAge = new URLSearchParams(location.search).get('milestone');
   const requestedMilestone = ['16', '18', '20', '21', '24', '28'].includes(milestoneAge) ? milestoneAge : null;
@@ -35,7 +35,9 @@ document.addEventListener('kg:ready', () => {
   state.latex = normalizeCounts(state.latex);
   state.foil = normalizeCounts(state.foil);
   state.fairy = state.fairy || {};
+  state.bundleColors = state.bundleColors || {};
   const savedAddons = state.addons || {};
+  if (savedAddons['hbd-headband']) savedAddons.tiara = true;
   const selectedFreeGroup = ADDONS.find(a => a.freeGroup && savedAddons[a.id])?.freeGroup;
   state.addons = Object.fromEntries(ADDONS.filter(a => savedAddons[a.id] && (!a.freeGroup || a.freeGroup === selectedFreeGroup)).map(a => [a.id, true]));
   state.fairy = Object.fromEntries(B.fairy.filter(o => state.fairy[o.id]).map(o => [o.id, Math.min(1, Number(state.fairy[o.id]))]));
@@ -61,7 +63,7 @@ document.addEventListener('kg:ready', () => {
       seed: 42,
       rows: [{ y: 202, n: 7, x0: 116, x1: 284, r: 21 }, { y: 230, n: 9, x0: 98, x1: 302, r: 23 }, { y: 257, n: 9, x0: 86, x1: 314, r: 24 }],
       banner: { x: 80, y: 22, width: 240, height: 90 },
-      foil: { single: [200, 140], pair: [[150, 144], [250, 132]] },
+      foil: { single: [200, 140], pair: [[150, 144], [250, 132]], triple: [[125, 144], [200, 132], [275, 144]] },
       number: { single: [161, 123, 78, 148], pair: [128, 198, 130, 74, 144] },
       bundleRows: [{ y: 177, n: 7, x0: 128, x1: 272, r: 17 }, { y: 199, n: 8, x0: 104, x1: 296, r: 18 }],
       specialAddonSlots: [[350, 140], [50, 140], [350, 224], [50, 224], [112, 145], [288, 145]]
@@ -69,19 +71,20 @@ document.addEventListener('kg:ready', () => {
     'top-arch': {
       seed: 73,
       rows: [{ y: 47, n: 7, x0: 118, x1: 282, r: 17 }, { y: 67, n: 9, x0: 92, x1: 308, r: 17 }, { y: 87, n: 9, x0: 74, x1: 326, r: 17 }],
-      banner: { x: 92, y: 112, width: 216, height: 81 },
-      foil: { single: [200, 178], pair: [[145, 172], [255, 172]] },
+      banner: { x: 80, y: 108, width: 240, height: 90 },
+      foil: { single: [125, 220], pair: [[120, 220], [280, 220]], triple: [[92, 220], [151, 220], [290, 220]] },
       number: { single: [163, 176, 74, 100], pair: [143, 201, 190, 58, 84] },
       bundleRows: [{ y: 40, n: 7, x0: 118, x1: 282, r: 15 }, { y: 63, n: 8, x0: 96, x1: 304, r: 15 }],
       specialAddonSlots: [[350, 145], [50, 145], [350, 242], [50, 242], [110, 223], [290, 223]]
     },
     'side-cascade': {
       seed: 97,
-      rows: [{ y: 108, n: 7, x0: 78, x1: 126, r: 20 }, { y: 148, n: 9, x0: 68, x1: 142, r: 21 }, { y: 190, n: 9, x0: 68, x1: 148, r: 21 }],
+      clusters: [[10, 78], [390, 78], [10, 160], [390, 160]],
+      rows: [{ y: 240, n: 6, x0: 40, x1: 360, r: 18 }, { y: 260, n: 7, x0: 20, x1: 380, r: 19 }],
       banner: { x: 80, y: 22, width: 240, height: 90 },
-      foil: { single: [286, 130], pair: [[276, 120], [300, 180]] },
-      number: { single: [257, 128, 70, 146], pair: [206, 270, 145, 64, 127] },
-      bundleRows: [{ y: 204, n: 7, x0: 68, x1: 148, r: 16 }, { y: 237, n: 8, x0: 88, x1: 178, r: 16 }],
+      foil: { single: [200, 140], pair: [[150, 144], [250, 132]], triple: [[125, 144], [200, 132], [275, 144]] },
+      number: { single: [161, 123, 78, 148], pair: [128, 198, 130, 74, 144] },
+      bundleRows: [{ y: 237, n: 7, x0: 40, x1: 360, r: 16 }, { y: 260, n: 8, x0: 20, x1: 380, r: 16 }],
       specialAddonSlots: [[350, 65], [350, 155], [350, 245], [50, 250], [110, 250], [175, 250]]
     }
   };
@@ -100,7 +103,10 @@ document.addEventListener('kg:ready', () => {
   function preview() {
     const defs = {}; let out = '', fairyLights = '';
     const layout = layouts[state.layout] || layouts.grounded;
-    const slots = makeSlots(layout.rows, layout.seed);
+    const sideLayout = state.layout === 'side-cascade';
+    const slots = layout.clusters
+      ? layout.clusters.flatMap(([x, y]) => [{ x, y: y - 10, r: 14 }, { x: x - 13, y: y + 9, r: 14 }, { x: x + 13, y: y + 9, r: 14 }]).concat(makeSlots(layout.rows, layout.seed))
+      : makeSlots(layout.rows, layout.seed);
     const grad = color => {
       const id = 'g' + color.slice(1);
       if (!defs[id]) defs[id] = `<radialGradient id="${id}" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="${mix(color, .55)}"/><stop offset=".55" stop-color="${color}"/><stop offset="1" stop-color="${mix(color, .25, true)}"/></radialGradient>`;
@@ -117,48 +123,26 @@ document.addEventListener('kg:ready', () => {
     };
 
     // wall + floor
-    out += `<rect width="400" height="320" fill="url(#wall)"/>`;
+    out += sideLayout ? `<rect x="-50" y="-40" width="500" height="400" fill="url(#wall)"/>` : `<rect width="400" height="320" fill="url(#wall)"/>`;
     out += `<g opacity=".5">${Array.from({ length: 18 }, (_, i) => `<circle cx="${(i * 53) % 400}" cy="${(i * 37) % 200 + 20}" r="1.6" fill="#fff"/>`).join('')}</g>`;
 
-    // Foil curtain backdrop, drawn from the selected colour rather than a product photo.
+    // Crop each image's transparent margins before stretching it to the common backdrop.
     if (state.background) {
-      const background = find(B.background.colors, state.background), color = background.color;
-      const gradientId = 'curtain' + color.slice(1), sheenId = gradientId + 'Sheen', clipId = gradientId + 'Clip';
-      defs[gradientId] = `<linearGradient id="${gradientId}" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stop-color="${mix(color, .35)}"/><stop offset=".06" stop-color="${mix(color, .42, true)}"/>
-        <stop offset=".14" stop-color="${mix(color, .52)}"/><stop offset=".23" stop-color="${color}"/>
-        <stop offset=".31" stop-color="${mix(color, .4, true)}"/><stop offset=".43" stop-color="${mix(color, .62)}"/>
-        <stop offset=".52" stop-color="${mix(color, .3, true)}"/><stop offset=".63" stop-color="${color}"/>
-        <stop offset=".74" stop-color="${mix(color, .55)}"/><stop offset=".84" stop-color="${mix(color, .38, true)}"/>
-        <stop offset=".93" stop-color="${mix(color, .3)}"/><stop offset="1" stop-color="${mix(color, .48, true)}"/>
-      </linearGradient>`;
-      defs[sheenId] = `<linearGradient id="${sheenId}" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".18" stop-color="#fff" stop-opacity=".025"/>
-        <stop offset=".5" stop-color="#fff" stop-opacity=".16"/><stop offset=".82" stop-color="#fff" stop-opacity=".02"/>
-        <stop offset="1" stop-color="#fff" stop-opacity=".22"/>
-      </linearGradient>`;
-      defs[clipId] = `<clipPath id="${clipId}"><rect x="66" y="29" width="268" height="231" rx="7"/></clipPath>`;
-      out += `<rect x="70" y="34" width="260" height="232" rx="8" fill="#4A1D4F" opacity=".14"/>`;
-      out += `<g clip-path="url(#${clipId})"><rect x="66" y="29" width="268" height="231" fill="url(#${gradientId})"/>`;
-      out += `<rect x="66" y="29" width="268" height="231" fill="url(#${sheenId})"/>`;
-      for (let i = 0; i < 30; i++) {
-        const x = 67 + i * (266 / 29), sway = (i % 5 - 2) * 1.45, end = 246 + (i * 13) % 15;
-        const shade = i % 2 === 0 ? mix(color, .42, true) : mix(color, .5);
-        out += `<path d="M${x} 31 C${x + sway} 87 ${x - sway} 146 ${x + sway * .4} 198 S${x - sway} ${end - 15} ${x + sway * .3} ${end}" fill="none" stroke="${shade}" stroke-width="${2 + i % 3 * .3}" stroke-opacity="${i % 2 ? '.56' : '.68'}" stroke-linecap="round"/>`;
-        if (i % 2 === 0) out += `<path d="M${x + 1} 32 Q${x + 3} 117 ${x + 1} ${end - 2}" fill="none" stroke="#fff" stroke-opacity=".52" stroke-width=".9"/>`;
+      const background = find(B.background.colors, state.background);
+      out += `<rect x="44" y="25" width="312" height="250" rx="8" fill="#4A1D4F" opacity=".14"/>`;
+      out += `<rect x="40" y="20" width="320" height="250" fill="${background.color}"/>`;
+      if (background.image) {
+        out += `<svg x="40" y="20" width="320" height="250" viewBox="${background.previewBounds.join(' ')}" preserveAspectRatio="none" overflow="hidden"><image href="${esc(background.image)}" x="0" y="0" width="400" height="400"/></svg>`;
       }
-      out += `<path d="M68 33 Q200 37 332 33" fill="none" stroke="#fff" stroke-opacity=".42" stroke-width="1.2"/></g>`;
-      out += `<rect x="64" y="23" width="272" height="9" rx="4.5" fill="${mix(color, .3, true)}" opacity=".9"/><rect x="67" y="24" width="266" height="2" rx="1" fill="#fff" opacity=".52"/>`;
-      for (let i = 0; i < 9; i++) out += `<circle cx="${76 + i * 31}" cy="28" r="1.2" fill="#fff" opacity=".72"/>`;
-      out += `<path d="M67 258 Q200 262 333 258" fill="none" stroke="${mix(color, .28, true)}" stroke-opacity=".45" stroke-width="1.5"/>`;
+      out += `<rect x="38" y="14" width="324" height="9" rx="4.5" fill="${mix(background.color, .3, true)}" opacity=".9"/><rect x="41" y="15" width="318" height="2" rx="1" fill="#fff" opacity=".52"/>`;
     }
 
     // fairy lights
     const fl = Object.keys(state.fairy).filter(k => state.fairy[k] > 0);
     if (fl.length) {
       const bulbColors = fl.flatMap(id => find(B.fairy, id).colors);
-      const lightStart = state.background ? 66 : 10, lightEnd = state.background ? 334 : 390;
-      const lightY = state.background ? 34 : 16, lightAmplitude = state.background ? 7 : 12;
+      const lightStart = state.background ? 40 : 10, lightEnd = state.background ? 360 : 390;
+      const lightY = state.background ? 25 : 16, lightAmplitude = state.background ? 7 : 12;
       const wireY = x => lightY + lightAmplitude * Math.sin(Math.PI * (x - lightStart) / (lightEnd - lightStart));
       defs.bulbGlow = `<filter id="bulbGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
       let pts = ''; for (let x = lightStart; x <= lightEnd; x += 4) pts += `${x},${wireY(x).toFixed(1)} `;
@@ -173,25 +157,27 @@ document.addEventListener('kg:ready', () => {
     }
 
     // floor
-    out += `<rect y="270" width="400" height="50" fill="#F6C6E0"/><rect y="270" width="400" height="3" fill="#EDA9CF"/>`;
+    out += sideLayout ? `<rect x="-50" y="270" width="500" height="90" fill="#F6C6E0"/><rect x="-50" y="270" width="500" height="3" fill="#EDA9CF"/>` : `<rect y="270" width="400" height="50" fill="#F6C6E0"/><rect y="270" width="400" height="3" fill="#EDA9CF"/>`;
 
     // foil balloons
     const foils = Object.entries(state.foil).flatMap(([id, quantity]) => Array(quantity).fill(find(B.foil, id)));
+    let foilBalloons = '';
     foils.forEach((f, i) => {
-      const anchor = foils.length === 1 ? layout.foil.single : layout.foil.pair[i];
+      const anchor = foils.length === 1 ? layout.foil.single : foils.length === 2 ? layout.foil.pair[i] : layout.foil.triple[i];
       const [cx, cy] = anchor, s = 28, gid = grad(f.color);
-      out += `<line x1="${cx}" y1="${cy + s * .75}" x2="${cx + (i ? -12 : 10)}" y2="205" stroke="#8a8a8a" stroke-width="1"/>`;
+      foilBalloons += `<line x1="${cx}" y1="${cy + s * .75}" x2="${cx + (i ? -12 : 10)}" y2="${state.layout === 'top-arch' ? 270 : 205}" stroke="#8a8a8a" stroke-width="1"/>`;
       if (f.image) {
         const imageWidth = s * 2 * (f.imageScaleX || 1);
-        out += `<image href="${esc(f.image)}" x="${cx - imageWidth / 2}" y="${cy - s}" width="${imageWidth}" height="${s * 2}" preserveAspectRatio="none"/>`;
+        foilBalloons += `<image href="${esc(f.image)}" x="${cx - imageWidth / 2}" y="${cy - s}" width="${imageWidth}" height="${s * 2}" preserveAspectRatio="none"/>`;
       } else if (f.shape === 'star') {
         const pts = Array.from({ length: 10 }, (_, k) => { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? s * .52 : s * 1.2; return (cx + Math.cos(a) * rr).toFixed(1) + ',' + (cy + Math.sin(a) * rr).toFixed(1); }).join(' ');
-        out += `<polygon points="${pts}" fill="url(#${gid})" stroke="${mix(f.color, .4, true)}" stroke-width="1.5" stroke-linejoin="round"/>`;
+        foilBalloons += `<polygon points="${pts}" fill="url(#${gid})" stroke="${mix(f.color, .4, true)}" stroke-width="1.5" stroke-linejoin="round"/>`;
       } else {
-        out += `<path transform="translate(${cx} ${cy}) scale(${s / 20})" d="M0 -6 C-18 -26 -34 -2 0 22 C34 -2 18 -26 0 -6 Z" fill="url(#${gid})" stroke="${mix(f.color, .4, true)}" stroke-width="1.6"/>`;
+        foilBalloons += `<path transform="translate(${cx} ${cy}) scale(${s / 20})" d="M0 -6 C-18 -26 -34 -2 0 22 C34 -2 18 -26 0 -6 Z" fill="url(#${gid})" stroke="${mix(f.color, .4, true)}" stroke-width="1.6"/>`;
       }
-      if (!f.image) out += `<ellipse cx="${cx - 9}" cy="${cy - 8}" rx="4" ry="7" fill="#fff" opacity=".55" transform="rotate(-30 ${cx - 9} ${cy - 8})"/>`;
+      if (!f.image) foilBalloons += `<ellipse cx="${cx - 9}" cy="${cy - 8}" rx="4" ry="7" fill="#fff" opacity=".55" transform="rotate(-30 ${cx - 9} ${cy - 8})"/>`;
     });
+    if (state.layout === 'grounded') out += foilBalloons;
 
     // balloon cluster
     const list = [];
@@ -214,15 +200,19 @@ document.addEventListener('kg:ready', () => {
     const addonBalloonCount = state.addons[BALLOON_BUNDLE.id] ? BALLOON_BUNDLE.balloonCount : 0;
     if (addonBalloonCount) {
       const defaultPalette = ['l-hot-pink', 'l-pastel-turquoise', 'l-pastel-pink', 'l-pastel-blue', 'l-pastel-yellow'].map(id => find(B.latex, id));
+      const bundlePalette = Object.keys(state.bundleColors).map(id => find(B.latex, id) || find(B.metallic, id)).filter(Boolean);
       const bundleSlots = makeSlots(layout.bundleRows, layout.seed + 11).slice(0, addonBalloonCount);
       bundleSlots.forEach((slot, index) => {
-        const balloon = mixed.length
-          ? mixed[Math.floor(index * mixed.length / addonBalloonCount)]
-          : defaultPalette[index % defaultPalette.length];
+        const balloon = bundlePalette.length
+          ? bundlePalette[index % bundlePalette.length]
+          : mixed.length
+            ? mixed[Math.floor(index * mixed.length / addonBalloonCount)]
+            : defaultPalette[index % defaultPalette.length];
         out += renderBalloon(balloon, slot.x, slot.y, slot.r * 1.1);
       });
     }
     out += balloons;
+    if (state.layout !== 'grounded') out += foilBalloons;
     out += fairyLights;
 
     const specialAddons = ADDONS.filter(addon => addon.group === 'special-foil' && state.addons[addon.id]);
@@ -273,7 +263,7 @@ document.addEventListener('kg:ready', () => {
     }
 
     const defsStr = Object.values(defs).join('');
-    return `<svg viewBox="0 0 400 320" role="img" aria-label="Live preview of your custom party kit" xmlns="http://www.w3.org/2000/svg">
+    return `<svg viewBox="${sideLayout ? '-50 -40 500 400' : '0 0 400 320'}" role="img" aria-label="Live preview of your custom party kit" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFEAF4"/><stop offset="1" stop-color="#F9D4E8"/></linearGradient>
         ${defsStr}
@@ -297,19 +287,19 @@ document.addEventListener('kg:ready', () => {
   }
 
   /* ---------- UI ---------- */
-  const chip = (grp, o, pressed, extra) => `<button type="button" class="chip" data-grp="${grp}" data-id="${o.id}" aria-pressed="${pressed}">${o.image ? `<img class="choice-image" src="${esc(o.image)}" alt="" loading="lazy" decoding="async">` : grp === 'background' ? `<span class="curtain-swatch" aria-hidden="true" style="background-image:repeating-linear-gradient(90deg,${mix(o.color, .3)} 0 2px,${o.color} 3px 5px,${mix(o.color, .3, true)} 6px 7px),linear-gradient(135deg,${mix(o.color, .42)},${o.color},${mix(o.color, .32, true)})"></span>` : `<span class="dot" style="background:${o.color || (o.colors && o.colors[0]) || '#ddd'}"></span>`}${esc(o.name)}${extra || ''}</button>`;
+  const chip = (grp, o, pressed, extra) => `<button type="button" class="chip" data-grp="${grp}" data-id="${o.id}" aria-pressed="${pressed}">${o.image ? `<img class="choice-image" src="${esc(o.image)}" alt="" width="48" height="36" loading="lazy" decoding="async">` : grp === 'background' ? `<span class="curtain-swatch" aria-hidden="true" style="background-image:repeating-linear-gradient(90deg,${mix(o.color, .3)} 0 2px,${o.color} 3px 5px,${mix(o.color, .3, true)} 6px 7px),linear-gradient(135deg,${mix(o.color, .42)},${o.color},${mix(o.color, .32, true)})"></span>` : `<span class="dot" style="background:${o.color || (o.colors && o.colors[0]) || '#ddd'}"></span>`}${esc(o.name)}${extra || ''}</button>`;
   const arrangementOption = option => `<button type="button" class="layout-choice" data-grp="layout" data-id="${option.id}" aria-pressed="${state.layout === option.id}">
-    <img src="${esc(option.image)}" alt="" loading="lazy" decoding="async">
+    <img src="${esc(option.image)}" alt="" width="250" height="118" loading="lazy" decoding="async">
     <span class="layout-copy"><strong>${esc(option.name)}</strong><small>${esc(option.detail)}</small></span></button>`;
   const quantityOption = (group, option) => `<div class="balloon-option">
-    ${option.image ? `<img class="balloon-option-image" src="${esc(option.image)}" alt="" ${option.imageScaleX ? `style="transform:scaleX(${option.imageScaleX})"` : ''} loading="lazy" decoding="async">` : `<span class="dot" style="background:${option.color}" aria-hidden="true"></span>`}<span class="balloon-option-name">${esc(option.name)}</span>
+    ${option.image ? `<img class="balloon-option-image" src="${esc(option.image)}" alt="" width="54" height="54" ${option.imageScaleX ? `style="transform:scaleX(${option.imageScaleX})"` : ''} loading="lazy" decoding="async">` : `<span class="dot" style="background:${option.color}" aria-hidden="true"></span>`}<span class="balloon-option-name">${esc(option.name)}</span>
     <div class="qty"><button type="button" data-option-group="${group}" data-option-id="${option.id}" data-option-delta="-1" aria-label="Fewer ${esc(option.name)}" disabled>−</button>
       <output data-option-quantity="${group}:${option.id}">0</output>
       <button type="button" data-option-group="${group}" data-option-id="${option.id}" data-option-delta="1" aria-label="More ${esc(option.name)}">+</button></div></div>`;
-  const step = (id, n, title, help, body, pill) => `<section class="bstep" id="${id}"><header><span class="n">${n}</span><h3>${title}</h3>${pill ? `<span class="pill-count" id="${id}-pill"></span>` : ''}</header><p class="help">${help}</p>${body}</section>`;
+  const step = (id, n, title, help, body, pill) => `<section class="bstep" id="${id}"><header><span class="n">${n}</span><h2>${title}</h2>${pill ? `<span class="pill-count" id="${id}-pill"></span>` : ''}</header><p class="help">${help}</p>${body}</section>`;
 
   function build() {
-    const addonRow = a => `<label class="opt-row"><input type="checkbox" data-addon="${a.id}">${a.builderImage || a.image ? `<img class="addon-thumb" src="${esc(a.builderImage || a.image)}" alt="">` : `<span class="addon-thumb addon-emoji" aria-hidden="true">${a.emoji}</span>`}<span class="nm">${a.bestseller ? '<b class="addon-best">Bestseller</b>' : ''}${esc(a.name)}<small>${esc(a.note || '')}</small></span><span class="pr">${a.wasPrice ? `<del>${money(a.wasPrice)}</del> ` : ''}${a.price ? '+' + money(a.price) : 'Free'}</span></label>`;
+    const addonRow = a => `<label class="opt-row"><input type="checkbox" data-addon="${a.id}">${a.builderImage || a.image ? `<img class="addon-thumb" src="${esc(a.builderImage || a.image)}" alt="" width="48" height="48" loading="lazy" decoding="async">` : `<span class="addon-thumb addon-emoji" aria-hidden="true">${a.emoji}</span>`}<span class="nm">${a.bestseller ? '<b class="addon-best">Bestseller</b>' : ''}${esc(a.name)}<small>${esc(a.note || '')}</small></span><span class="pr">${a.wasPrice ? `<del>${money(a.wasPrice)}</del> ` : ''}${a.price ? '+' + money(a.price) : 'Free'}</span></label>`;
     const visibleAddons = ADDONS.slice(0, 4).map(addonRow).join('');
     const hiddenAddons = ADDONS.slice(4).map(addonRow).join('');
     const steps = [
@@ -327,9 +317,9 @@ document.addEventListener('kg:ready', () => {
       step('step-background', 5, 'Foil background', `${B.background.note} · ${money(B.background.price)}. Choose one of seven foil colours (optional).`,
         `<div class="chips">${B.background.colors.map(o => chip('background', o, false)).join('')}<button type="button" class="chip" data-grp="background" data-id="" aria-pressed="true">No thanks</button></div>`),
       step('step-fairy', 6, 'Fairy lights', `2 m set (2 pcs) · ${money(B.fairyPrice)}. Choose warm white or multicolour (optional).`,
-        B.fairy.map(o => `<div class="stepper-row"><span class="nm"><img class="stepper-thumb" src="${esc(o.image)}" alt="" loading="lazy" decoding="async"><span>${esc(o.name)} <small>(2 pcs)</small></span></span><div class="qty"><button type="button" data-fl="-1" data-id="${o.id}" aria-label="Fewer ${esc(o.name)}" disabled>−</button><output id="fq-${o.id}">0</output><button type="button" data-fl="1" data-id="${o.id}" aria-label="More ${esc(o.name)}">+</button></div></div>`).join(''), true),
+        B.fairy.map(o => `<div class="stepper-row"><span class="nm"><img class="stepper-thumb" src="${esc(o.image)}" alt="" width="72" height="52" loading="lazy" decoding="async"><span>${esc(o.name)} <small>(2 pcs)</small></span></span><div class="qty"><button type="button" data-fl="-1" data-id="${o.id}" aria-label="Fewer ${esc(o.name)}" disabled>−</button><output id="fq-${o.id}">0</output><button type="button" data-fl="1" data-id="${o.id}" aria-label="More ${esc(o.name)}">+</button></div></div>`).join(''), true),
       step('step-addons', 7, 'Add-ons', 'Selected extras appear with your kit preview. The 15-piece balloon bundle adds 15 balloons to the setup.',
-        `<div class="builder-addon-list">${visibleAddons}</div><div class="builder-addon-list" data-builder-addon-more hidden>${hiddenAddons}</div><button class="btn btn-white addon-show-more" type="button" data-toggle-builder-addons aria-expanded="false">Browse all ${ADDONS.length} builder add-ons</button>`),
+        `<div class="builder-addon-list">${visibleAddons}</div><div class="builder-addon-list" data-builder-addon-more hidden>${hiddenAddons}</div><button class="btn btn-white addon-show-more" type="button" data-toggle-builder-addons aria-expanded="false">Browse all ${ADDONS.length} add-ons</button><div id="bundleColorOptions" hidden><div class="group-title">Choose up to 5 colours for the 15-piece bundle</div><div class="chips" id="bundleColorChips">${[...B.latex, ...B.metallic].map(o => `<button type="button" class="chip" data-grp="bundleColor" data-id="${o.id}" aria-pressed="false">${o.image ? `<img class="choice-image" src="${esc(o.image)}" alt="" width="48" height="36" loading="lazy" decoding="async">` : `<span class="dot" style="background:${o.color}"></span>`}${esc(o.name)}</button>`).join('')}</div></div>`),
       step('step-layout', 8, 'Preview arrangement', 'Choose an inspiration-led placement for the live preview. These layouts are illustrative only and do not change your kit or price.',
         `<div class="layout-options">${B.layouts.map(arrangementOption).join('')}</div>`)
     ];
@@ -355,8 +345,11 @@ document.addEventListener('kg:ready', () => {
       else if (g === 'num1' || g === 'num2') on = state[g] === id;
       else if (g === 'background') on = (state.background || '') === id;
       else if (g === 'layout') on = state.layout === id;
+      else if (g === 'bundleColor') on = !!state.bundleColors[id];
       b.setAttribute('aria-pressed', on);
+      if (g === 'bundleColor') b.disabled = !on && Object.keys(state.bundleColors).length >= 5;
     });
+    $('#bundleColorOptions').hidden = !state.addons[BALLOON_BUNDLE.id];
     $('#digits').hidden = !state.numColor;
     $('#secondNumber').hidden = !state.numColor || state.numCount !== 2;
 
@@ -391,7 +384,7 @@ document.addEventListener('kg:ready', () => {
     const extras = [];
     B.fairy.forEach(o => { if (state.fairy[o.id]) extras.push(`💡 ${state.fairy[o.id]}× ${o.name} lights`); });
     const addonCards = Object.keys(state.addons).map(id => find(ADDONS, id));
-    $('#extrasRow').innerHTML = `${extras.map(e => `<span class="preview-extra-chip">${esc(e)}</span>`).join('')}${addonCards.length ? `<div class="preview-addon-grid" aria-label="Selected add-ons">${addonCards.map(addon => `<div class="preview-addon-card">${addon.builderImage || addon.image ? `<img src="${esc(addon.builderImage || addon.image)}" alt="" loading="lazy" decoding="async">` : `<span class="preview-addon-emoji" aria-hidden="true">${addon.emoji}</span>`}<span class="preview-addon-copy"><strong>${esc(addon.name)}</strong><small>${addon.balloonCount ? `+${addon.balloonCount} balloons${addon.price ? ` · +${money(addon.price)}` : ''}` : addon.freeGroup ? 'Free review gift' : addon.price ? '+' + money(addon.price) : 'Included'}</small></span></div>`).join('')}</div>` : ''}`;
+    $('#extrasRow').innerHTML = `${extras.map(e => `<span class="preview-extra-chip">${esc(e)}</span>`).join('')}${addonCards.length ? `<div class="preview-addon-grid" aria-label="Selected add-ons">${addonCards.map(addon => `<div class="preview-addon-card">${addon.builderImage || addon.image ? `<img src="${esc(addon.builderImage || addon.image)}" alt="" width="46" height="46" loading="lazy" decoding="async">` : `<span class="preview-addon-emoji" aria-hidden="true">${addon.emoji}</span>`}<span class="preview-addon-copy"><strong>${esc(addon.name)}</strong><small>${addon.balloonCount ? `+${addon.balloonCount} balloons${addon.price ? ` · +${money(addon.price)}` : ''}` : addon.freeGroup ? 'Free review gift' : addon.price ? '+' + money(addon.price) : 'Included'}</small></span></div>`).join('')}</div>` : ''}`;
 
     // bar
     const c = check();
@@ -414,7 +407,7 @@ document.addEventListener('kg:ready', () => {
       const expanded = showMore.getAttribute('aria-expanded') === 'true';
       more.hidden = expanded;
       showMore.setAttribute('aria-expanded', String(!expanded));
-      showMore.textContent = expanded ? `Browse all ${ADDONS.length} builder add-ons` : 'Show fewer add-ons';
+      showMore.textContent = expanded ? `Browse all ${ADDONS.length} add-ons` : 'Show fewer add-ons';
       return;
     }
     const b = e.target.closest('[data-grp]');
@@ -426,6 +419,10 @@ document.addEventListener('kg:ready', () => {
       else if (g === 'num1' || g === 'num2') state[g] = id;
       else if (g === 'background') state.background = id || null;
       else if (g === 'layout') state.layout = id;
+      else if (g === 'bundleColor') {
+        if (state.bundleColors[id]) delete state.bundleColors[id];
+        else if (Object.keys(state.bundleColors).length < 5) state.bundleColors[id] = true;
+      }
       sync(); return;
     }
     const f = e.target.closest('[data-fl]');
@@ -457,7 +454,10 @@ document.addEventListener('kg:ready', () => {
     if (fl.length) meta.push('Fairy lights: ' + fl.join(', '));
     const ad = Object.keys(state.addons).filter(id => id !== BALLOON_BUNDLE.id).map(id => find(ADDONS, id).name);
     if (ad.length) meta.push('Extras: ' + ad.join(', '));
-    if (state.addons[BALLOON_BUNDLE.id]) meta.push(`${BALLOON_BUNDLE.balloonCount} additional balloons (15-piece Balloon Bundle)`);
+    if (state.addons[BALLOON_BUNDLE.id]) {
+      const bundleNames = Object.keys(state.bundleColors).map(id => (find(B.latex, id) || find(B.metallic, id))?.name).filter(Boolean);
+      meta.push(`${BALLOON_BUNDLE.balloonCount} additional balloons (15-piece Balloon Bundle${bundleNames.length ? `: ${bundleNames.join(', ')}` : ''})`);
+    }
     const allColors = [
       ...Object.entries(state.metallic).flatMap(([id, quantity]) => Array(quantity).fill(find(B.metallic, id).color)),
       ...Object.entries(state.latex).flatMap(([id, quantity]) => Array(quantity).fill(find(B.latex, id).color))
@@ -471,7 +471,7 @@ document.addEventListener('kg:ready', () => {
   }
 
   function reset() {
-    state.metallic = {}; state.latex = {}; state.foil = {}; state.hbd = null; state.numColor = null; state.numCount = 2; state.num1 = state.num2 = null; state.background = null; state.layout = defaultLayout; state.fairy = {}; state.addons = {};
+    state.metallic = {}; state.latex = {}; state.foil = {}; state.hbd = null; state.numColor = null; state.numCount = 2; state.num1 = state.num2 = null; state.background = null; state.layout = defaultLayout; state.fairy = {}; state.addons = {}; state.bundleColors = {};
     $$('[data-addon]').forEach(c => c.checked = false); sync();
   }
 
