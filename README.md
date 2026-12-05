@@ -1,0 +1,58 @@
+# Kits & Giggles website
+
+Plain HTML + CSS + JavaScript. No build step, no installs.
+
+## Run it in VS Code
+1. Open this folder in VS Code (`File > Open Folder`).
+2. Install the **Live Server** extension, right-click `index.html` and choose **Open with Live Server**.
+3. To view on your phone, open the Live Server address (e.g. `http://192.168.x.x:5500`) on the same Wi-Fi.
+
+## Pages
+| File | Page |
+|---|---|
+| `index.html` | Home |
+| `catalogue.html` | Catalogue (kits, add-ons, add to cart) |
+| `build.html` | Build Your Own Kit (live preview + auto pricing) |
+| `corporate.html` | Corporate bookings (gallery + enquiry form) |
+| `contact.html` | Contact / About us |
+
+Cart and checkout live in a slide-out drawer on every page.
+
+## What's new in this version
+- **Navigation**: cleaner header, a full mobile menu (icons, descriptions, Build + WhatsApp buttons) that closes on tap-outside/Escape, header hides on scroll-down and returns on scroll-up, and a "Build your kit" button on desktop.
+- **Brand and product photos**: updated logo, featured kits, add-on photos, and mobile-first photo layouts using supplied assets.
+- **Catalogue**: theme filters feature Fancy Nancy, She’s a Princess and Monochrome, with the Custom Kit shown separately. Milestone quick-starts for Sweet 16, 18th, 20th, 21st, 24th and 28th preselect number balloons in the builder. Add-ons show photos, bestseller labels and sale prices, with an expand/collapse list.
+- **Custom-kit builder**: select up to five repeatable balloon bundles, choose foil-balloon quantities, optional 32-inch number balloons, a solid-colour foil background, fairy lights and other add-ons. Prices update live.
+- **Setup and ordering information**: updated booking FAQs, delivery and collection guidance, payment methods, processing times and urgent-order fees.
+- **Reviews and team videos**: swipeable customer-review carousel pairs supplied customer feedback with eight contrasting setup photos. Review previews stay within half the image; “View more” opens the full message and photo in an accessible dialog. TikTok videos advance when the active clip ends.
+- Better phone experience: lighter animations, no sticky hover on touch, larger tap targets, and responsive catalogue and builder layouts.
+
+## Things the owners can edit themselves
+- `js/config.js`: WhatsApp number, Instagram, TikTok, email, form endpoint, custom kit base price.
+- `js/data.js`: kit prices and copy, add-on prices and photos, builder options, gallery captions, and review text/photo pairings.
+- `images/`: replace photos (see below).
+
+## Adding photos
+Replace the supplied images in the matching folders, keeping the filenames used by `js/data.js`. Kit photos are in `images/kits/`, product-card images in `images/products/`, and add-on photos in `images/addons/`. Home, corporate, team and review images are stored in their corresponding folders under `images/`.
+
+Tip: keep replacement photos around 1000px wide and reasonably compressed for faster loading on mobile data.
+
+## Order & enquiry notifications
+Forms are static, so they need a free inbox service:
+1. Sign up at https://formspree.io (or web3forms.com) and create a form.
+2. Paste its URL into `formEndpoint` in `js/config.js`.
+
+Orders, corporate enquiries and contact messages are then emailed to the owners. Until this is set, each form opens WhatsApp with the message pre-filled instead. For corporate enquiries sent via WhatsApp, supported phones use the native share sheet to include selected reference photos; otherwise, customers need to attach the photos in the chat themselves. WhatsApp message links cannot attach local files automatically.
+(Reference-photo uploads through Formspree may require a paid plan.)
+
+## Payments
+No payment is taken on the site. Customers send their order, and the owners confirm details and payment by WhatsApp/email. Online card payment would need a payment provider (e.g. Stripe or HitPay) and a small backend, which is a separate add-on.
+
+## Current product and order details
+- Standard kits start at $28, Premium at $32 and the Custom Kit at $30.
+- Custom-kit balloon selection is five bundles of five (25 balloons), with repeatable colours and no metallic-bundle cap; up to two foil shape balloons.
+- Optional extras include 32-inch numbers ($2.50 for one or $4 for a pair), a seven-colour solid foil background ($2), and 2 m fairy lights ($1).
+- Delivery is $5 or free for orders over $40. Dakota MRT self-collection is complimentary during available time slots; other pickup locations may incur a fee.
+- Standard processing is within three business days of payment. Urgent processing is +$5 with two business days' notice or +$10 for the next business day.
+- Tiara and Happy Birthday Headband are free with a review, subject to the stated terms; only one review gift may be selected per order.
+- Before launch, confirm the product inclusions, review-gift terms, copy, contact details and any location/availability details against the latest business policy.
